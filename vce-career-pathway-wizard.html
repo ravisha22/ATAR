@@ -20,11 +20,12 @@ main{width:min(1180px,calc(100% - 28px));margin:28px auto 70px}.view{animation:f
 .modal{position:fixed;inset:0;background:rgba(15,20,40,.66);z-index:40;display:grid;place-items:center;padding:18px}.modal-box{width:min(850px,100%);max-height:90vh;overflow:auto;background:white;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.3);padding:clamp(20px,4vw,36px);position:relative}.close{position:absolute;right:18px;top:15px;border:0;background:#f2f4f7;border-radius:50%;width:38px;height:38px;font-size:1.2rem}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.detail-block{border:1px solid var(--line);border-radius:14px;padding:15px}.detail-block h4{margin:0 0 7px}.detail-block p,.detail-block li{font-size:.9rem;color:#475467}.detail-block ul{margin:0;padding-left:18px}.full{grid-column:1/-1}
 .compare-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.compare-col{background:white;border:1px solid var(--line);border-radius:16px;padding:16px}.compare-col select{width:100%;padding:10px;border:1px solid #d0d5dd;border-radius:10px}.compare-row{padding:11px 0;border-bottom:1px solid #eef0f3;font-size:.88rem}.compare-row b{display:block;font-size:.76rem;text-transform:uppercase;color:var(--muted);margin-bottom:3px}.report{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,38px)}.summary-grid{grid-template-columns:repeat(2,1fr)}.summary-box{border:1px solid var(--line);border-radius:14px;padding:16px}.summary-box h3{margin:0 0 7px}.checklist{padding:0;list-style:none}.checklist li{padding:7px 0 7px 28px;position:relative}.checklist li:before{content:"✓";position:absolute;left:0;color:var(--teal);font-weight:900}.sources{font-size:.82rem;color:var(--muted);margin-top:24px;border-top:1px solid var(--line);padding-top:18px}.sources a{color:var(--brand)}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#172038;color:white;padding:11px 16px;border-radius:12px;z-index:80;box-shadow:var(--shadow)}
+#compareSlots{margin-top:14px}
 @media(max-width:900px){.wizard-shell{grid-template-columns:1fr}.rail{display:none}.promise-grid,.field-grid,.career-grid{grid-template-columns:repeat(2,1fr)}.path-flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.compare-slots{grid-template-columns:1fr}.method-strip{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:640px){.topbar{align-items:flex-start;flex-wrap:wrap}.nav{order:3;width:100%;overflow:auto}.nav button{white-space:nowrap}.promise-grid,.field-grid,.career-grid,.summary-grid,.choice-grid,.form-grid,.detail-grid{grid-template-columns:1fr}.rating-row{grid-template-columns:1fr}.wizard-card{padding:20px;min-height:0}.method-strip{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:2.25rem}.section-head{align-items:start;flex-direction:column}.full{grid-column:auto}}
 button,.btn,.nav button,.scale span{min-height:44px}.close{width:44px;height:44px}.choice input:focus-visible+span,.scale input:focus-visible+span{outline:3px solid var(--brand);outline-offset:3px}.field input,.field select,.field textarea,.compare-col select{min-width:0;max-width:100%}.form-grid>* ,.compare-slots>* ,.detail-grid>*{min-width:0}.hypothesis{display:block}.hypothesis-head{flex-wrap:wrap}.hypothesis-head>div{flex:1;min-width:0}.hypothesis-head .score{white-space:nowrap}.report,.summary-box,.detail-block{overflow-wrap:anywhere}
 @media(max-width:640px){.hero-actions .btn{max-width:100%}.modal{padding:10px}.modal-box{max-height:calc(100dvh - 20px);overscroll-behavior:contain}.toast{max-width:calc(100% - 24px);width:max-content}.hypothesis-head .score{margin-left:0}}
-@media print{.topbar,.wizard-actions,.btn,.filters{display:none!important}body{background:white}main{width:100%;margin:0}.report{border:0}.view{display:none!important}#reportView{display:block!important}.sources a{color:black;text-decoration:none}}
+@media print{.topbar,.wizard-actions,.btn,.filters{display:none!important}body{background:white}main{width:100%;margin:0}.report{border:0}.view{display:none!important}#reportView{display:block!important}#reportComparison .compare-col{break-inside:avoid}.sources a{color:black;text-decoration:none}}
 </style>
 </head>
 <body>
@@ -68,10 +69,12 @@ button,.btn,.nav button,.scale span{min-height:44px}.close{width:44px;height:44p
 
 <section id="compareView" class="view hidden">
  <div class="section-head"><div><h1>Compare three possibilities</h1><p>Compare the things that matter in a family conversation—not just salary.</p></div></div>
+ <p class="hint">Your choices are saved in this browser only. Export a copy to keep or share your plan and comparison.</p>
+ <div class="hero-actions"><button class="btn primary" onclick="downloadPlan()">Export plan and comparison (JSON)</button><button class="btn secondary" onclick="window.print()">Print plan and comparison / save PDF</button></div>
  <div id="compareSlots" class="compare-slots"></div>
 </section>
 
-<section id="reportView" class="view hidden"><div id="reportContent" class="report"></div></section>
+<section id="reportView" class="view hidden"><div class="report"><div id="reportContent"></div><section id="reportComparison" class="hidden" aria-labelledby="reportComparisonTitle"></section></div></section>
 </main>
 <div id="careerModal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div id="modalContent"></div></div></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -203,10 +206,10 @@ const interestQs=[
 const fieldWeights={
 "Healthcare & Allied Health":{science:3,helping:3,action:1,maths:1},"Computing, Data & Digital":{coding:3,maths:2,design:1,making:1},"Engineering":{maths:3,making:2,science:2,design:1},"Science & Environment":{science:3,environment:2,maths:1},"Business, Finance & Economics":{business:3,maths:2,leadership:1},"Law, Criminology & Policy":{justice:3,writing:2,leadership:1},"Design, Architecture & Creative":{design:3,making:1,writing:1},"Education, Psychology & Community":{helping:3,writing:1,science:1,leadership:1},"Trades & Construction":{making:3,action:2,maths:1},"Aviation, Transport & Defence":{action:3,leadership:2,maths:1,making:1},"Media, Communication & Marketing":{writing:3,design:2,business:1},"Government, Planning & Public Service":{justice:2,environment:1,writing:2,leadership:2}};
 const defaultState={name:"",year:"Year 10",location:"Melbourne / Victoria",ratings:Object.fromEntries(interestQs.map(q=>[q[0],3])),workPeople:"mix",workMode:"mix",pace:"mix",study:"unsure",salary:"balanced",maths:"unsure",science:"unsure",chosenField:"",hypothesis:"",prediction:"",experiment:"",experimentDate:"",evidence:"",conclusion:"Not tested yet",subjectPlan:[],backup:"",compare:[]};
-function loadState(){try{return JSON.parse(window.localStorage.getItem('pathfinderState')||'{}')}catch(e){return {}}}
+function loadState(){try{return JSON.parse(window.localStorage.getItem('pathfinderState')||'{}')}catch(e){console.warn('Could not load saved Pathfinder answers.',e);return {}}}
 let state={...defaultState,...loadState()}; let step=0; let selectedField="";
-function save(){try{window.localStorage.setItem('pathfinderState',JSON.stringify(state))}catch(e){}}
-function showView(v){if(!document.getElementById('wizardView').classList.contains('hidden')){captureStep();save()}document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));document.getElementById(v+'View').classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='wizard')renderStep();if(v==='explore')renderExplore();if(v==='compare')renderCompare();if(v==='report')renderReport();window.scrollTo({top:0,behavior:'smooth'});}
+function save(){try{window.localStorage.setItem('pathfinderState',JSON.stringify(state));return true}catch(e){console.warn('Could not save Pathfinder answers.',e);toast('This browser could not save your changes. Export a copy before closing.');return false}}
+function showView(v){if(!document.getElementById('wizardView').classList.contains('hidden')){captureStep();save()}document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));document.getElementById(v+'View').classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='wizard')renderStep();if(v==='explore')renderExplore();if(v==='compare')renderCompare();if(v==='report')renderFullReport();window.scrollTo({top:0,behavior:'smooth'});}
 function startWizard(){showView('wizard');}
 function renderStep(){const s=STEPS[step];document.getElementById('progressBar').style.width=((step+1)/STEPS.length*100)+'%';document.getElementById('stepKicker').textContent=`Step ${step+1} of ${STEPS.length} · ${s.name}`;document.getElementById('stepTitle').textContent=s.title;document.getElementById('stepLead').textContent=s.lead;s.render();document.getElementById('backBtn').disabled=step===0;document.getElementById('nextBtn').textContent=step===STEPS.length-1?'View my plan':'Continue';document.getElementById('railSteps').innerHTML=STEPS.map((x,i)=>`<div class="stepdot ${i===step?'active':i<step?'done':''}"><i>${i<step?'✓':i+1}</i><span>${x.name}</span></div>`).join('');window.scrollTo({top:0,behavior:'smooth'});}
 function nextStep(){captureStep();if(!STEPS[step].validate()){toast('Please complete the key answer before continuing.');return}save();if(step===STEPS.length-1){showView('report');return}step++;renderStep()}
@@ -228,14 +231,70 @@ function renderExplore(){const q=(document.getElementById('careerSearch')?.value
 function careerCard(c){return `<article class="career-card"><div class="eyebrow" style="color:var(--brand);opacity:1">${FIELDS[c.field].icon} ${c.field}</div><h3>${c.title}</h3><div class="salary">Entry ${c.entry} · Senior ${c.senior}</div><p>${c.route}</p><div class="gate">Gate: ${c.gates}</div><button class="btn ghost small" onclick="openCareer(${c.id})">Open pathway</button></article>`}
 function openCareer(id){const c=careers[id];document.getElementById('modalContent').innerHTML=`<div class="eyebrow" style="color:var(--brand);opacity:1">${FIELDS[c.field].icon} ${c.field}</div><h2>${c.title}</h2><p class="lead">A pathway to investigate—not a promise or recommendation.</p><div class="detail-grid"><div class="detail-block"><h4>VCE subjects to investigate</h4><p>${c.subjects.join(', ')}</p></div><div class="detail-block"><h4>Indicative Australian salary bands</h4><p><b>Entry:</b> ${c.entry}<br><b>Experienced/senior:</b> ${c.senior}</p></div><div class="detail-block full"><h4>Education and entry routes</h4><p>${c.route}</p><p><b>Important gate:</b> ${c.gates}</p></div><div class="detail-block"><h4>Typical progression</h4><ul>${c.progress.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="detail-block"><h4>Reality test</h4><p>${c.test}</p></div><div class="detail-block full"><h4>Questions to take to a practitioner or open day</h4><ul><li>What does a normal week actually contain?</li><li>Which part of the work do students usually misunderstand?</li><li>What qualification, registration or portfolio gate is non-negotiable?</li><li>What alternative entry route have you seen work?</li><li>What evidence would show that I enjoy the core work?</li></ul></div></div><div class="hero-actions"><button class="btn primary" onclick="addCompare(${c.id})">Add to comparison</button><button class="btn secondary" onclick="state.chosenField='${c.field.replaceAll("'","\\'")}';state.hypothesis='I may enjoy ${c.title.replaceAll("'","\\'")} because…';state.experiment='${c.test.replaceAll("'","\\'")}';save();closeModal();startWizard();step=6;renderStep()">Test this pathway</button></div>`;document.getElementById('careerModal').classList.remove('hidden')}
 function closeModal(){document.getElementById('careerModal').classList.add('hidden')}
-function addCompare(id){if(!state.compare.includes(id)){if(state.compare.length>=3)state.compare.shift();state.compare.push(id);save()}closeModal();toast('Added to comparison');}
-function renderCompare(){while(state.compare.length<3)state.compare.push('');const opts=careers.map(c=>`<option value="${c.id}">${c.title} — ${c.field}</option>`).join('');document.getElementById('compareSlots').innerHTML=[0,1,2].map(i=>{const id=state.compare[i],c=id!==''?careers[+id]:null;return `<div class="compare-col"><select onchange="state.compare[${i}]=this.value;save();renderCompare()"><option value="">Choose a career…</option>${opts.replace(`value="${id}"`,`value="${id}" selected`)}</select>${c?`<h2>${c.title}</h2><div class="compare-row"><b>Field</b>${c.field}</div><div class="compare-row"><b>Subject signals</b>${c.subjects.join(', ')}</div><div class="compare-row"><b>Entry route</b>${c.route}</div><div class="compare-row"><b>Selection / gate</b>${c.gates}</div><div class="compare-row"><b>Salary indication</b>${c.entry} entry · ${c.senior} senior</div><div class="compare-row"><b>Progression</b>${c.progress.join(' → ')}</div><div class="compare-row"><b>Reality test</b>${c.test}</div>`:'<p class="lead">Add a pathway from Explore or choose here.</p>'}</div>`}).join('')}
+function comparisonSlots(){return [0,1,2].map(i=>String(state.compare[i]??''))}
+function addCompare(id){
+ const ids=comparisonSlots(), value=String(id);
+ closeModal();
+ if(ids.includes(value)){toast('Already in your comparison');return}
+ const empty=ids.indexOf('');
+ if(empty===-1){ids.shift();ids.push(value)}else{ids[empty]=value}
+ state.compare=ids;
+ if(save())toast('Added to comparison');
+}
+function comparisonDetails(){
+ return [...new Set(comparisonSlots())].filter(id=>id!=='').map(id=>careers[id]).filter(Boolean)
+  .map(({id,title,field,subjects,route,gates,entry,senior,progress,test})=>({
+   id,title,field,subjects,entryRoute:route,entryRequirements:gates,
+   indicativeSalary:{currency:'AUD',entry,senior},progression:progress,realityTest:test
+  }));
+}
+function comparisonRows(c){
+ const rows=[['Field',c.field],['Subject signals',c.subjects.join(', ')],['Entry route',c.entryRoute],
+  ['Selection / gate',c.entryRequirements],['Salary indication (AUD)',`${c.indicativeSalary.entry} entry · ${c.indicativeSalary.senior} senior`],
+  ['Progression',c.progression.join(' → ')],['Reality test',c.realityTest]];
+ return `<h3>${esc(c.title)}</h3>${rows.map(([label,value])=>`<div class="compare-row"><b>${label}</b>${esc(value)}</div>`).join('')}`;
+}
+function setCompareSlot(index,value){
+ state.compare=comparisonSlots();
+ state.compare[index]=value;
+ save();
+ renderCompare();
+ document.querySelectorAll('#compareSlots select')[index].focus();
+}
+function renderCompare(){
+ const ids=comparisonSlots(), details=comparisonDetails();
+ document.getElementById('compareSlots').innerHTML=ids.map((id,i)=>{
+  const options=careers.map(c=>{
+   const value=String(c.id);
+   return `<option value="${value}" ${value===id?'selected':ids.includes(value)?'disabled':''}>${esc(c.title)} — ${esc(c.field)}</option>`;
+  }).join('');
+  const career=details.find(c=>String(c.id)===id);
+  return `<div class="compare-col"><select aria-label="Career ${i+1}" onchange="setCompareSlot(${i},this.value)"><option value="">Choose a career…</option>${options}</select>${career?comparisonRows(career):'<p class="lead">Add a pathway from Explore or choose here.</p>'}</div>`;
+ }).join('');
+}
 function renderReport(){const top=scoreFields().slice(0,3);document.getElementById('reportContent').innerHTML=`<div class="section-head"><div><div class="eyebrow" style="color:var(--brand);opacity:1">Evidence-based pathway plan</div><h1>${esc(state.name||'Student')}'s career investigation</h1><p>Generated from the guided conversation. Treat it as a living lab notebook.</p></div><div><button class="btn primary" onclick="window.print()">Print / save PDF</button> <button class="btn secondary" onclick="downloadPlan()">Export answers</button></div></div><div class="summary-grid"><div class="summary-box"><h3>Current field hypothesis</h3><p><b>${state.chosenField||'Not selected'}</b></p><p>${esc(state.hypothesis||'No hypothesis written yet.')}</p></div><div class="summary-box"><h3>Prediction</h3><p>${esc(state.prediction||'Not recorded yet.')}</p></div><div class="summary-box"><h3>Planned experiment</h3><p>${esc(state.experiment||'Not selected yet.')}</p><p><b>Target:</b> ${state.experimentDate||'No date set'}</p></div><div class="summary-box"><h3>Conclusion</h3><p>${state.conclusion}</p><p>${esc(state.evidence||'Evidence will be recorded after the test.')}</p></div></div><h2>Leading fields from current observations</h2><div class="career-grid">${top.map((x,i)=>`<div class="career-card"><span class="rank">${i+1}</span><h3>${FIELDS[x.field].icon} ${x.field}</h3><div class="score">${x.score}% signal</div><p>${FIELDS[x.field].desc}</p></div>`).join('')}</div><h2>Subject and pathway check</h2><div class="summary-grid"><div class="summary-box"><h3>Subjects currently being considered</h3><p>${state.subjectPlan.length?state.subjectPlan.join(', '):'Not selected yet.'}</p><p class="hint">Verify course-specific prerequisites; this is not a prescription.</p></div><div class="summary-box"><h3>Alternative route</h3><p>${esc(state.backup||'Not identified yet.')}</p></div></div><h2>Next conversation</h2><ul class="checklist"><li>Run the experiment and record observations, including evidence against the hypothesis.</li><li>Explore at least two careers within the selected field—not only the highest-status or highest-paid option.</li><li>Compare one university route and one alternate/VET/transfer route where available.</li><li>Shortlist real courses and verify current prerequisites in VTAC before final VCE subject selection.</li><li>Repeat with a second field before committing to a narrow pathway.</li></ul><div class="sources"><b>Evidence and verification sources (checked December 2026):</b> <a href="https://vtac.edu.au/guides/y10guide.html" target="_blank" rel="noopener">VTAC Year 10 Guide</a> and current course information for prerequisites and selection requirements; <a href="https://www.vcaa.vic.edu.au/curriculum/vce-curriculum/vce-study-designs/vce-study-designs" target="_blank" rel="noopener">VCAA VCE Study Designs</a> for subject content; <a href="https://www.jobsandskills.gov.au/data/occupation-and-industry-profiles" target="_blank" rel="noopener">Jobs and Skills Australia occupation profiles</a> for current labour-market and earnings context; <a href="https://myfuture.edu.au/bullseyes" target="_blank" rel="noopener">myfuture Career Bullseyes</a> for learning-area exploration; and the <a href="https://www.skills.vic.gov.au/" target="_blank" rel="noopener">Victorian Skills Gateway</a> for VET, apprenticeship and TAFE options. Salary bands in this planner are broad, indicative Australian full-time ranges only; actual pay varies by employer, award, hours, location, experience and employment type.</div>`}
-function downloadPlan(){const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),state},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pathfinder-career-investigation.json';a.click();URL.revokeObjectURL(a.href)}
+function renderFullReport(){
+ renderReport();
+ const details=comparisonDetails(), section=document.getElementById('reportComparison');
+ section.classList.toggle('hidden',!details.length);
+ section.innerHTML=details.length?`<h2 id="reportComparisonTitle">Career comparison</h2><div class="compare-slots">${details.map(c=>`<div class="compare-col">${comparisonRows(c)}</div>`).join('')}</div>`:'';
+}
+function downloadPlan(){
+ const data={exported:new Date().toISOString(),state,comparison:comparisonDetails()};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='pathfinder-career-investigation.json';
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2200)}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-renderExplore();renderCompare();renderReport();
+window.addEventListener('beforeprint',renderFullReport);
+renderExplore();renderCompare();renderFullReport();
 </script>
 </body>
 </html>
